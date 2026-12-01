@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run domain tests on save",
+      "description": "Whenever simulator, decoder, rules or ghost code changes, run the unit and property-based tests so the agent sees failures immediately.",
+      "trigger": "PostFileSave",
+      "matcher": "^src/(sim|decoder|rules|ghost)/.*\\.ts$",
+      "action": { "type": "command", "command": "npx vitest run --reporter=dot" },
+      "timeout": 120
+    }
+  ]
+}

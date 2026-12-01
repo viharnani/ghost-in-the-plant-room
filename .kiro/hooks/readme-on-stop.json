@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep README's Kiro section current",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "If this session changed specs, steering, hooks or tests, update the 'How we used Kiro' section of README.md in one or two sentences. Keep it factual."
+      }
+    }
+  ]
+}

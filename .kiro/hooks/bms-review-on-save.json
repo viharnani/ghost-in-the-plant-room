@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "BMS correctness review",
+      "description": "Ask the agent to check HVAC facts against the BMS steering file whenever rules or the decoder lexicon change.",
+      "trigger": "PostFileSave",
+      "matcher": "^src/(rules|decoder)/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "Review the file just saved against .kiro/steering/bms-domain.md. Flag any unit, threshold, equipment name or energy estimate that contradicts it, and fix it. Do not invent HVAC facts that are not in the steering file."
+      }
+    }
+  ]
+}
