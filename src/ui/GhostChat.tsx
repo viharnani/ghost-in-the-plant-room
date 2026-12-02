@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Answer, Snapshot } from '../types';
 import { answer } from '../ghost/answer';
 import { askGemini, getKey, setKey } from '../ghost/gemini';
@@ -12,6 +12,14 @@ export function GhostChat({ snapshot }: { snapshot: Snapshot }) {
   const [busy, setBusy] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [key, setKeyState] = useState(getKey() ?? '');
+  const box = useRef<HTMLDivElement>(null);
+
+  // Keep the newest answer in view
+  useEffect(() => {
+    const el = box.current;
+    const last = el?.lastElementChild as HTMLElement | null;
+    if (el && last) el.scrollTop = last.offsetTop;
+  }, [msgs, busy]);
 
   async function ask(question: string) {
     if (!question.trim()) return;
@@ -41,8 +49,8 @@ export function GhostChat({ snapshot }: { snapshot: Snapshot }) {
   return (
     <section className="panel ghost" aria-label="Ask the Ghost">
       <h2>👻 Ask the Ghost</h2>
-      <div className="msgs" aria-live="polite">
-        {msgs.slice(-6).map((m, i) => (
+      <div className="msgs" aria-live="polite" ref={box}>
+        {msgs.slice(-8).map((m, i) => (
           <div key={i} className="msg">
             <p className="q">{m.q}</p>
             <p className="a">

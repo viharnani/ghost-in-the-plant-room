@@ -78,7 +78,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
 .resolved li { font-size: 12.5px; color: var(--muted); } .resolved span { color: var(--ghost); }
 .haunt li { margin: 4px 0; } .haunt label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; font-size: 14px; }
 .haunt small { color: var(--muted); }
-.msgs { max-height: 300px; overflow: auto; }
+.msgs { max-height: 300px; overflow: auto; position: relative; }
 .msg { margin-bottom: 10px; }
 .msg .q { margin: 0; color: var(--violet); } .msg .q::before { content: '› '; }
 .msg .a { margin: 2px 0; } .cites { margin: 0; font-size: 11.5px; color: var(--muted); }
