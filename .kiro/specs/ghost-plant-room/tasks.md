@@ -1,27 +1,27 @@
 # Implementation Plan
 
-- [ ] 1. Scaffold the project
+- [x] 1. Scaffold the project
   - Vite + React 18 + TypeScript strict, Vitest, fast-check, `npm test` / `npm run build` scripts
   - `vite.config.ts` with `base: '/ghost-in-the-plant-room/'`
   - MIT LICENSE, `.gitignore`
   - _Requirements: 6.1, 6.3_
 
-- [ ] 2. Shared types and config
+- [x] 2. Shared types and config
   - `src/types.ts` and `src/config.ts` exactly as in design.md
   - _Requirements: 3.2, 4.1_
 
-- [ ] 3. Plant simulator
-  - [ ] 3.1 `src/sim/rng.ts` (mulberry32) and `src/sim/plant.ts` with createPlant/step, diurnal load, chiller staging, towers, pumps, AHUs, meter, OAT
-  - [ ] 3.2 Fault injection for all 6 FaultIds
-  - [ ] 3.3 `src/sim/points.ts` producing the cryptic raw point list
-  - [ ] 3.4 Property test 3 (physical sanity) with fast-check
+- [x] 3. Plant simulator
+  - [x] 3.1 `src/sim/rng.ts` (mulberry32) and `src/sim/plant.ts` with createPlant/step, diurnal load, chiller staging, towers, pumps, AHUs, meter, OAT
+  - [x] 3.2 Fault injection for all 6 FaultIds
+  - [x] 3.3 `src/sim/points.ts` producing the cryptic raw point list
+  - [x] 3.4 Property test 3 (physical sanity) with fast-check
   - _Requirements: 1.2, 1.3, 4.3_
 
-- [ ] 4. Decoder
-  - [ ] 4.1 `src/decoder/lexicon.ts` from the BMS steering file
-  - [ ] 4.2 `src/decoder/decode.ts`
-  - [ ] 4.3 Unit tests for every raw point the simulator emits (all decode with high confidence)
-  - [ ] 4.4 Property tests 1 and 2
+- [x] 4. Decoder
+  - [x] 4.1 `src/decoder/lexicon.ts` from the BMS steering file
+  - [x] 4.2 `src/decoder/decode.ts`
+  - [x] 4.3 Unit tests for every raw point the simulator emits (all decode with high confidence)
+  - [x] 4.4 Property tests 1 and 2
   - _Requirements: 2.1, 2.2, 2.4_
 
 - [ ] 5. Waste rules

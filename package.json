@@ -1,0 +1,38 @@
+{
+  "name": "ghost-in-the-plant-room",
+  "version": "1.0.0",
+  "description": "Kiroween 2026 - Resurrection category",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:ui": "vitest --ui"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viharnani/ghost-in-the-plant-room.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/viharnani/ghost-in-the-plant-room/issues"
+  },
+  "homepage": "https://github.com/viharnani/ghost-in-the-plant-room#readme",
+  "dependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/ui": "^5.1.2",
+    "fast-check": "^4.11.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Scaffold the project": [
+      {
+        "executionId": "26662d77-0730-4d18-82f9-4aa768dc846b",
+        "chatSessionId": "sess_47a0e9df-e585-40e4-b479-3437c9c13a6b",
+        "timestamp": 1796143282262
+      },
+      {
+        "executionId": "26662d77-0730-4d18-82f9-4aa768dc846b",
+        "chatSessionId": "sess_47a0e9df-e585-40e4-b479-3437c9c13a6b",
+        "timestamp": 1796145896100
+      },
+      {
+        "executionId": "26662d77-0730-4d18-82f9-4aa768dc846b",
+        "chatSessionId": "sess_47a0e9df-e585-40e4-b479-3437c9c13a6b",
+        "timestamp": 1796145942303
+      },
+      {
+        "executionId": "26662d77-0730-4d18-82f9-4aa768dc846b",
+        "chatSessionId": "sess_47a0e9df-e585-40e4-b479-3437c9c13a6b",
+        "timestamp": 1796146990337
+      }
+    ],
+    "2. Shared types and config": [
+      {
+        "executionId": "9179f937-feb5-4d20-9a47-31d4e06780e4",
+        "chatSessionId": "sess_93eeb764-2833-4a2f-8073-76e8a5705377",
+        "timestamp": 1796147021223
+      },
+      {
+        "executionId": "9179f937-feb5-4d20-9a47-31d4e06780e4",
+        "chatSessionId": "sess_93eeb764-2833-4a2f-8073-76e8a5705377",
+        "timestamp": 1796147125652
+      }
+    ],
+    "3. Plant simulator": [
+      {
+        "executionId": "e3d5f5dd-0276-4123-8579-b626daef8368",
+        "chatSessionId": "sess_e86e9687-b27e-4214-a790-2eec8a8e63b6",
+        "timestamp": 1796147161812
+      },
+      {
+        "executionId": "e3d5f5dd-0276-4123-8579-b626daef8368",
+        "chatSessionId": "sess_e86e9687-b27e-4214-a790-2eec8a8e63b6",
+        "timestamp": 1796149380111
+      }
+    ],
+    "3.1 `src/sim/rng.ts` (mulberry32) and `src/sim/plant.ts` with createPlant/step, diurnal load, chiller staging, towers, pumps, AHUs, meter, OAT": [
+      {
+        "executionId": "15ed5b15-8557-4840-a08f-4b96be878357",
+        "chatSessionId": "sess_231d18a1-9b0a-4cf6-bcc7-9e5eb556dea5",
+        "timestamp": 1796151686602
+      },
+      {
+        "executionId": "15ed5b15-8557-4840-a08f-4b96be878357",
+        "chatSessionId": "sess_231d18a1-9b0a-4cf6-bcc7-9e5eb556dea5",
+        "timestamp": 1796152278187
+      }
+    ],
+    "3.2 Fault injection for all 6 FaultIds": [
+      {
+        "executionId": "3096a53d-082d-467e-87ee-51eee849ba85",
+        "chatSessionId": "sess_bcac377e-df4a-4420-812c-d145948d40a4",
+        "timestamp": 1796152312602
+      },
+      {
+        "executionId": "3096a53d-082d-467e-87ee-51eee849ba85",
+        "chatSessionId": "sess_bcac377e-df4a-4420-812c-d145948d40a4",
+        "timestamp": 1796152424214
+      }
+    ],
+    "3.3 `src/sim/points.ts` producing the cryptic raw point list": [
+      {
+        "executionId": "2a87d10c-cc32-4f20-80de-fea4cff23b3c",
+        "chatSessionId": "sess_363548f0-143b-4bc5-97ea-37867dca7e2b",
+        "timestamp": 1796152443722
+      },
+      {
+        "executionId": "2a87d10c-cc32-4f20-80de-fea4cff23b3c",
+        "chatSessionId": "sess_363548f0-143b-4bc5-97ea-37867dca7e2b",
+        "timestamp": 1796152657551
+      }
+    ],
+    "3.4 Property test 3 (physical sanity) with fast-check": [
+      {
+        "executionId": "42f8011a-17b4-47c4-8eb4-3ec85cb3e83c",
+        "chatSessionId": "sess_3c8a9e46-b1fa-4ec3-8f58-ba54d133e3a0",
+        "timestamp": 1796152678515
+      },
+      {
+        "executionId": "42f8011a-17b4-47c4-8eb4-3ec85cb3e83c",
+        "chatSessionId": "sess_3c8a9e46-b1fa-4ec3-8f58-ba54d133e3a0",
+        "timestamp": 1796152791832
+      }
+    ],
+    "4. Decoder": [
+      {
+        "executionId": "66220399-c315-439a-8af4-535f92d4c258",
+        "chatSessionId": "sess_b8a4fe32-520a-41ba-a05b-57887d22e4d7",
+        "timestamp": 1796152829630
+      },
+      {
+        "executionId": "66220399-c315-439a-8af4-535f92d4c258",
+        "chatSessionId": "sess_b8a4fe32-520a-41ba-a05b-57887d22e4d7",
+        "timestamp": 1796153075645
+      }
+    ],
+    "4.1 `src/decoder/lexicon.ts` from the BMS steering file": [
+      {
+        "executionId": "d58efe43-5960-430b-b8c6-4272f88c952a",
+        "chatSessionId": "sess_12cb9dd8-03a6-4f29-a360-58d4c17171b0",
+        "timestamp": 1796153108729
+      },
+      {
+        "executionId": "d58efe43-5960-430b-b8c6-4272f88c952a",
+        "chatSessionId": "sess_12cb9dd8-03a6-4f29-a360-58d4c17171b0",
+        "timestamp": 1796153287125
+      }
+    ],
+    "4.2 `src/decoder/decode.ts`": [
+      {
+        "executionId": "7e1829e7-3d22-4e6a-a358-2db6d2e503c2",
+        "chatSessionId": "sess_d76eebc4-92eb-4cde-9723-89e9c0aacff2",
+        "timestamp": 1796153319728
+      },
+      {
+        "executionId": "7e1829e7-3d22-4e6a-a358-2db6d2e503c2",
+        "chatSessionId": "sess_d76eebc4-92eb-4cde-9723-89e9c0aacff2",
+        "timestamp": 1796153591027
+      }
+    ],
+    "4.3 Unit tests for every raw point the simulator emits (all decode with high confidence)": [
+      {
+        "executionId": "5b4e6e5d-c0d6-4f06-9231-0a977152e8e6",
+        "chatSessionId": "sess_3aa8bca1-bf14-49df-a5e1-eb7f768de375",
+        "timestamp": 1796153619330
+      },
+      {
+        "executionId": "5b4e6e5d-c0d6-4f06-9231-0a977152e8e6",
+        "chatSessionId": "sess_3aa8bca1-bf14-49df-a5e1-eb7f768de375",
+        "timestamp": 1796153719012
+      }
+    ],
+    "4.4 Property tests 1 and 2": [
+      {
+        "executionId": "9f8f8545-af72-4ecd-b03e-d4fbf0c0b43f",
+        "chatSessionId": "sess_9b61cf10-f571-4da6-9cf2-bced746cc8cc",
+        "timestamp": 1796153737766
+      },
+      {
+        "executionId": "9f8f8545-af72-4ecd-b03e-d4fbf0c0b43f",
+        "chatSessionId": "sess_9b61cf10-f571-4da6-9cf2-bced746cc8cc",
+        "timestamp": 1796153797319
+      }
+    ],
+    "5. Waste rules": [
+      {
+        "executionId": "4f933b18-60ed-4636-b074-8ed8cdb2d534",
+        "chatSessionId": "sess_788280fd-2e81-40db-ab60-1a232f3035b2",
+        "timestamp": 1796153827610
+      }
+    ]
+  }
+}
