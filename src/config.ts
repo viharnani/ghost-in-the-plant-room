@@ -6,18 +6,25 @@ export const TARIFF_INR_PER_KWH = 9;
 // Chiller capacity (tons of refrigeration)
 export const CHILLER_TR = 350;
 
-// Occupied hours definition
-// Building is occupied Monday-Friday 7:00-19:00
+// Occupied hours (from .kiro/steering/bms-domain.md): 08:00-20:00, Monday-Saturday.
+// Sim time is UTC epoch seconds, so UTC getters keep it identical in every browser time zone.
+export const OCCUPIED_START_HOUR = 8;
+export const OCCUPIED_END_HOUR = 20;
+
+export function simHour(t: number): number {
+  return new Date(t * 1000).getUTCHours();
+}
+
 export function isOccupiedHour(t: number): boolean {
   const date = new Date(t * 1000);
-  const day = date.getDay(); // 0 = Sunday, 6 = Saturday
-  const hour = date.getHours();
-  
-  // Weekend check: 0 (Sunday) or 6 (Saturday)
-  if (day === 0 || day === 6) {
-    return false;
-  }
-  
-  // Weekday occupied hours: 7:00-19:00 (7 AM to 7 PM)
-  return hour >= 7 && hour < 19;
+  const day = date.getUTCDay(); // 0 = Sunday
+  const hour = date.getUTCHours();
+  if (day === 0) return false;
+  return hour >= OCCUPIED_START_HOUR && hour < OCCUPIED_END_HOUR;
+}
+
+// Cooling tower fan rated power (kW at 100%); fan power follows the cube law.
+export const TOWER_FAN_KW = 15;
+export function towerFanKw(speedPct: number): number {
+  return TOWER_FAN_KW * Math.pow(Math.max(0, Math.min(100, speedPct)) / 100, 3);
 }

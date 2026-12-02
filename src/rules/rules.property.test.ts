@@ -250,4 +250,21 @@ describe('Waste detection rules properties', () => {
       { numRuns: 20 }
     );
   });
+
+  /**
+   * Property 5 (strong form): a healthy plant raises no alert at any hour over 3 days.
+   * Guards against false night-time alerts in the evening ramp-down.
+   */
+  it('Property 5b: healthy plant is silent around the clock', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 1000000 }), (seed) => {
+        let state = createPlant(seed);
+        for (let i = 0; i < 72 * 12; i++) {
+          state = step(state, 300, []);
+          expect(checkWasteRules([], state)).toHaveLength(0);
+        }
+      }),
+      { numRuns: 10 }
+    );
+  });
 });

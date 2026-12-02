@@ -1,8 +1,9 @@
 // Tests for points.ts - converting PlantState to raw BMS points
 
 import { describe, it, expect } from 'vitest';
-import { toRawPoints } from './points';
+import { toRawPoints, legacyExtras } from './points';
 import { createPlant } from './plant';
+import { decode } from '../decoder/decode';
 import type { PlantState } from '../types';
 
 describe('toRawPoints', () => {
@@ -63,8 +64,8 @@ describe('toRawPoints', () => {
     expect(points.find((p) => p.name === 'CHWP2_VFD_SPD')).toBeDefined();
 
     // Condenser water pump
-    expect(points.find((p) => p.name === 'CWP1_STAT')).toBeDefined();
-    expect(points.find((p) => p.name === 'CWP1_VFD_SPD')).toBeDefined();
+    expect(points.find((p) => p.name === 'CDWP1_STAT')).toBeDefined();
+    expect(points.find((p) => p.name === 'CDWP1_VFD_SPD')).toBeDefined();
   });
 
   it('includes all AHU points (fan, heating valve, cooling valve)', () => {
@@ -107,7 +108,7 @@ describe('toRawPoints', () => {
       pumps: [
         { id: 'CHWP1', running: true, speed: 75 },
         { id: 'CHWP2', running: false, speed: 0 },
-        { id: 'CWP1', running: true, speed: 80 },
+        { id: 'CDWP1', running: true, speed: 80 },
       ],
     };
 
@@ -117,7 +118,7 @@ describe('toRawPoints', () => {
     expect(points.find((p) => p.name === 'CH2_STAT')!.value).toBe(0);
     expect(points.find((p) => p.name === 'CHWP1_STAT')!.value).toBe(1);
     expect(points.find((p) => p.name === 'CHWP2_STAT')!.value).toBe(0);
-    expect(points.find((p) => p.name === 'CWP1_STAT')!.value).toBe(1);
+    expect(points.find((p) => p.name === 'CDWP1_STAT')!.value).toBe(1);
   });
 
   it('preserves numeric values from state', () => {
@@ -134,7 +135,7 @@ describe('toRawPoints', () => {
       pumps: [
         { id: 'CHWP1', running: true, speed: 72.3 },
         { id: 'CHWP2', running: true, speed: 71.9 },
-        { id: 'CWP1', running: true, speed: 73.1 },
+        { id: 'CDWP1', running: true, speed: 73.1 },
       ],
       ahus: [
         { id: 'AHU1', fanSpeed: 65.2, heatingValve: 0, coolingValve: 48.3 },
@@ -207,7 +208,7 @@ describe('toRawPoints', () => {
       'CH2_STAT',    // Chiller 2 status
       'CT1_FAN_SPD', // Cooling tower 1 fan speed
       'CHWP1_VFD_SPD', // Chilled water pump 1 VFD speed
-      'CWP1_STAT',   // Condenser water pump status
+      'CDWP1_STAT',   // Condenser water pump status
       'AHU1_HTG_VLV', // Air handler 1 heating valve
       'AHU2_CLG_VLV', // Air handler 2 cooling valve
       'CHWS_T',      // Chilled water supply temperature
@@ -221,3 +222,13 @@ describe('toRawPoints', () => {
       expect(points.find((p) => p.name === name)).toBeDefined();
     }
   });
+
+describe('legacyExtras', () => {
+  it('includes undocumented registers that decode below high confidence without invented units', () => {
+    const extras = legacyExtras(createPlant(1));
+    const decoded = extras.map((p) => decode(p.name));
+    expect(decoded.some((d) => d.confidence === 'low')).toBe(true);
+    expect(decoded.some((d) => d.confidence === 'medium')).toBe(true);
+    for (const d of decoded) if (d.confidence === 'low') expect(d.unit).toBeNull();
+  });
+});

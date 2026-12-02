@@ -1,334 +1,174 @@
-// Waste detection rules for energy alerts
+// Waste detection rules for energy alerts.
+// Thresholds come from .kiro/steering/bms-domain.md ("Waste patterns the rules must catch").
+// Evidence names are the raw point names emitted by src/sim/points.ts, so the UI can decode them.
 
-import { Alert, PlantState, FaultId } from '../types';
-import { decode } from '../decoder/decode';
+import { Alert, PlantState } from '../types';
 import { calculateCost, wastePerNight, wastePerMonth } from './cost';
-import { isOccupiedHour } from '../config';
+import { isOccupiedHour, towerFanKw } from '../config';
+
+/** Occupied hours per day (08:00 to 20:00). */
+const DAY_HOURS = 12;
+
+const AHU_FAN_KW = 5.5;
+const AHU_COIL_KW_THERMAL = 20;
+const PUMP_KW = 15;
 
 /**
- * Check all waste rules and generate alerts
- * @param history - Array of past plant states (for detecting patterns)
- * @param current - Current plant state
- * @returns Array of active alerts
+ * Check all six waste rules against the current state.
+ * `history` is accepted for rules that need trends; current rules only need `state.starts`.
  */
-export function checkWasteRules(
-  history: PlantState[],
-  current: PlantState
-): Alert[] {
-  const alerts: Alert[] = [];
-
-  // Check each rule
-  const nightTowerAlert = checkNightTowerFan(current);
-  if (nightTowerAlert) alerts.push(nightTowerAlert);
-
-  const simultaneousAlert = checkSimultaneousHeatCool(current);
-  if (simultaneousAlert) alerts.push(simultaneousAlert);
-
-  const lowDeltaAlert = checkLowDeltaT(current);
-  if (lowDeltaAlert) alerts.push(lowDeltaAlert);
-
-  const shortCycleAlert = checkShortCycle(current);
-  if (shortCycleAlert) alerts.push(shortCycleAlert);
-
-  const setpointAlert = checkSetpointDrift(current);
-  if (setpointAlert) alerts.push(setpointAlert);
-
-  const afterHoursAlert = checkAfterHoursAhu(current);
-  if (afterHoursAlert) alerts.push(afterHoursAlert);
-
-  return alerts;
+export function checkWasteRules(_history: PlantState[], current: PlantState): Alert[] {
+  return [
+    ...checkNightTowerFan(current),
+    ...checkSimultaneousHeatCool(current),
+    ...checkLowDeltaT(current),
+    ...checkShortCycle(current),
+    ...checkSetpointDrift(current),
+    ...checkAfterHoursAhu(current),
+  ];
 }
 
-/**
- * Rule 1: Night cooling tower fan waste
- * Detects when cooling tower runs unnecessarily at night
- * This specifically catches towers running when no load exists
- */
-function checkNightTowerFan(state: PlantState): Alert | null {
-  const isNight = !isOccupiedHour(state.t);
-  if (!isNight) return null;
-
-  // Check if any tower is running above minimal speed during night
-  const tower = state.towers.find((t) => t.fanSpeed > 50);
-  if (!tower) return null;
-
-  // The nightTowerFan fault forces CT1 to 100% at night regardless of load
-  // This is waste because at night there's minimal cooling load
-  // Calculate waste: tower fan power is ~7.5 kW at 100%
-  const wasteKw = (tower.fanSpeed / 100) * 7.5;
-  const wasteKwh = wastePerNight(wasteKw);
-  const wasteInr = calculateCost(wasteKwh);
-
-  return {
-    id: `nightTowerFan-${tower.id}-${state.t}`,
-    rule: 'nightTowerFan',
-    title: 'Cooling tower running at night',
-    equipmentId: tower.id,
-    evidence: [
-      {
-        name: `${tower.id}_VFD_SPD`,
-        value: tower.fanSpeed,
-        unit: '%',
-      },
-      {
-        name: 'OAT',
-        value: state.oat,
-        unit: '°C',
-      },
-    ],
-    wasteKwh,
-    wasteInr,
-    per: 'night',
-    fix: 'Verify tower staging logic follows chiller status. Tower fans should stop when chillers are off.',
-    since: state.t,
-  };
+function base(rule: Alert['rule'], equipmentId: string, t: number): Pick<Alert, 'id' | 'rule' | 'equipmentId' | 'since'> {
+  return { id: `${rule}-${equipmentId}`, rule, equipmentId, since: t };
 }
 
-/**
- * Rule 2: Simultaneous heating and cooling
- * Detects when an AHU heats and cools at the same time
- */
-function checkSimultaneousHeatCool(state: PlantState): Alert | null {
-  // Find AHU with both heating and cooling valves significantly open
-  const ahu = state.ahus.find(
-    (a) => a.heatingValve > 20 && a.coolingValve > 20
-  );
-  if (!ahu) return null;
-
-  // Waste estimation: fighting between heating and cooling
-  // Assume 30% of the AHU's thermal capacity is wasted
-  // AHU cooling capacity ~20 kW thermal, heating ~15 kW
-  const wasteKw = 5; // Conservative estimate of wasted energy
-  const wasteKwh = wastePerMonth(wasteKw, 12); // 12 hours/day occupied
-  const wasteInr = calculateCost(wasteKwh);
-
-  return {
-    id: `simultaneousHeatCool-${ahu.id}-${state.t}`,
-    rule: 'simultaneousHeatCool',
-    title: 'Simultaneous heating and cooling',
-    equipmentId: ahu.id,
-    evidence: [
-      {
-        name: `${ahu.id}_HTG_VLV`,
-        value: ahu.heatingValve,
-        unit: '%',
-      },
-      {
-        name: `${ahu.id}_CLG_VLV`,
-        value: ahu.coolingValve,
-        unit: '%',
-      },
-    ],
-    wasteKwh,
-    wasteInr,
-    per: 'month',
-    fix: 'Check AHU controller sequence: heating and cooling should be interlocked. Enable deadband between modes.',
-    since: state.t,
-  };
-}
-
-/**
- * Rule 3: Low delta-T syndrome
- * Detects when chilled water temperature rise is too small
- */
-function checkLowDeltaT(state: PlantState): Alert | null {
-  const anyChillerRunning = state.chillers.some((ch) => ch.running);
-  if (!anyChillerRunning) return null;
-
-  const deltaT = state.chwr_t - state.chws_t;
-  
-  // Normal delta-T should be ~5°C, alert if below 3°C
-  if (deltaT >= 3) return null;
-
-  // Low delta-T causes excess pumping energy and reduced efficiency
-  // Estimate: 15% more chiller energy + excess pump energy
-  const totalChillerKw = state.chillers.reduce((sum, ch) => sum + ch.kW, 0);
-  const pumpKw = state.pumps
-    .filter((p) => p.running)
-    .reduce((sum, p) => sum + (p.speed / 100) * 15, 0);
-  
-  const wasteKw = totalChillerKw * 0.15 + pumpKw * 0.2; // 15% chiller waste + 20% pump waste
-  const wasteKwh = wastePerMonth(wasteKw, 12); // 12 hours/day occupied
-  const wasteInr = calculateCost(wasteKwh);
-
-  return {
-    id: `lowDeltaT-plant-${state.t}`,
-    rule: 'lowDeltaT',
-    title: 'Low chilled water delta-T',
-    equipmentId: 'PLANT',
-    evidence: [
-      {
-        name: 'CHWS_T',
-        value: state.chws_t,
-        unit: '°C',
-      },
-      {
-        name: 'CHWR_T',
-        value: state.chwr_t,
-        unit: '°C',
-      },
-      {
-        name: 'Delta-T',
-        value: deltaT,
-        unit: '°C',
-      },
-    ],
-    wasteKwh,
-    wasteInr,
-    per: 'month',
-    fix: 'Investigate: check AHU valve control, verify flow balancing, inspect control valves for proper modulation. Target 5°C delta-T.',
-    since: state.t,
-  };
-}
-
-/**
- * Rule 4: Chiller short-cycling
- * Detects when a chiller starts and stops too frequently
- */
-function checkShortCycle(state: PlantState): Alert | null {
-  // Check each chiller for short-cycling
-  for (const chiller of state.chillers) {
-    const starts = state.starts[chiller.id] || [];
-    
-    // Need at least 3 starts to detect a pattern
-    if (starts.length < 3) continue;
-
-    // Check last 3 starts
-    const recentStarts = starts.slice(-3);
-    const timeSpan = recentStarts[2] - recentStarts[0]; // Time between first and third start
-    
-    // If 3 starts within 30 minutes (1800 seconds), that's short-cycling
-    if (timeSpan < 1800) {
-      // Short-cycling increases wear and reduces efficiency
-      // Estimate 20% more energy due to inefficient starts
-      const wasteKw = chiller.kW * 0.2;
-      const wasteKwh = wastePerMonth(wasteKw, 8); // 8 hours/day of cycling
-      const wasteInr = calculateCost(wasteKwh);
-
+/** Rule 1: cooling tower fan > 30% while both chillers are off. */
+function checkNightTowerFan(s: PlantState): Alert[] {
+  if (s.chillers.some((c) => c.running)) return [];
+  return s.towers
+    .filter((t) => t.fanSpeed > 30)
+    .map((t) => {
+      const wasteKwh = wastePerNight(towerFanKw(t.fanSpeed));
       return {
-        id: `shortCycle-${chiller.id}-${state.t}`,
-        rule: 'shortCycle',
-        title: 'Chiller short-cycling',
-        equipmentId: chiller.id,
+        ...base('nightTowerFan', t.id, s.t),
+        title: `${t.id} fan running with both chillers off`,
         evidence: [
-          {
-            name: `${chiller.id}_STATUS`,
-            value: chiller.running ? 1 : 0,
-            unit: null,
-          },
-          {
-            name: `${chiller.id}_KW`,
-            value: chiller.kW,
-            unit: 'kW',
-          },
-          {
-            name: 'Start count',
-            value: starts.length,
-            unit: null,
-          },
+          { name: `${t.id}_FAN_SPD`, value: t.fanSpeed, unit: '%' },
+          { name: 'CH1_STAT', value: 0, unit: null },
+          { name: 'CH2_STAT', value: 0, unit: null },
         ],
         wasteKwh,
-        wasteInr,
-        per: 'month',
-        fix: 'Increase minimum runtime timer to 15 minutes. Review staging logic to prevent rapid cycling.',
-        since: state.t,
+        wasteInr: calculateCost(wasteKwh),
+        per: 'night' as const,
+        fix: `Interlock ${t.id} fan to chiller run status (or condenser water temperature) so it stops when the chillers stop. Check for a manual "hand" override on the VFD.`,
       };
-    }
-  }
-
-  return null;
+    });
 }
 
-/**
- * Rule 5: Setpoint drift
- * Detects when chilled water setpoint is too low
- */
-function checkSetpointDrift(state: PlantState): Alert | null {
-  const anyChillerRunning = state.chillers.some((ch) => ch.running);
-  if (!anyChillerRunning) return null;
-
-  // Normal setpoint is 7°C, alert if below 6°C
-  if (state.chws_t >= 6) return null;
-
-  // Every 1°C below optimal setpoint increases chiller energy by ~2-3%
-  const setpointError = 7 - state.chws_t;
-  const totalChillerKw = state.chillers.reduce((sum, ch) => sum + ch.kW, 0);
-  const wasteKw = totalChillerKw * (setpointError * 0.025); // 2.5% per degree
-  const wasteKwh = wastePerMonth(wasteKw, 12); // 12 hours/day occupied
-  const wasteInr = calculateCost(wasteKwh);
-
-  return {
-    id: `setpointDrift-plant-${state.t}`,
-    rule: 'setpointDrift',
-    title: 'Chilled water setpoint too low',
-    equipmentId: 'PLANT',
-    evidence: [
-      {
-        name: 'CHWS_T',
-        value: state.chws_t,
-        unit: '°C',
-      },
-      {
-        name: 'Setpoint error',
-        value: setpointError,
-        unit: '°C',
-      },
-    ],
-    wasteKwh,
-    wasteInr,
-    per: 'month',
-    fix: 'Reset chilled water setpoint to 7°C. Each degree lower increases chiller energy by 2-3%.',
-    since: state.t,
-  };
+/** Rule 2: AHU chilled-water valve > 20% and heating valve > 20% together. */
+function checkSimultaneousHeatCool(s: PlantState): Alert[] {
+  return s.ahus
+    .filter((a) => a.heatingValve > 20 && a.coolingValve > 20)
+    .map((a) => {
+      // The overlap of the two coils is energy spent cooling air that is then reheated.
+      const overlapPct = Math.min(a.heatingValve, a.coolingValve);
+      const wasteKw = (overlapPct / 100) * AHU_COIL_KW_THERMAL * 2;
+      const wasteKwh = wastePerMonth(wasteKw, DAY_HOURS);
+      return {
+        ...base('simultaneousHeatCool', a.id, s.t),
+        title: `${a.id} is heating and cooling at the same time`,
+        evidence: [
+          { name: `${a.id}_HTG_VLV`, value: a.heatingValve, unit: '%' },
+          { name: `${a.id}_CLG_VLV`, value: a.coolingValve, unit: '%' },
+        ],
+        wasteKwh,
+        wasteInr: calculateCost(wasteKwh),
+        per: 'month' as const,
+        fix: `Check ${a.id} heating valve for a stuck actuator or a passing valve, and add a deadband so heating and cooling sequences can never overlap.`,
+      };
+    });
 }
 
-/**
- * Rule 6: After-hours AHU operation
- * Detects when AHUs run outside occupied hours
- */
-function checkAfterHoursAhu(state: PlantState): Alert | null {
-  const isNight = !isOccupiedHour(state.t);
-  if (!isNight) return null;
+/** Rule 3: CHWR_T − CHWS_T < 3 °C while a chiller runs. */
+function checkLowDeltaT(s: PlantState): Alert[] {
+  if (!s.chillers.some((c) => c.running)) return [];
+  const deltaT = s.chwr_t - s.chws_t;
+  if (deltaT >= 3) return [];
+  const chillerKw = s.chillers.reduce((sum, c) => sum + c.kW, 0);
+  const pumpKw = s.pumps.filter((p) => p.running).reduce((sum, p) => sum + (p.speed / 100) * PUMP_KW, 0);
+  const wasteKw = chillerKw * 0.1 + pumpKw * 0.3;
+  const wasteKwh = wastePerMonth(wasteKw, DAY_HOURS);
+  return [
+    {
+      ...base('lowDeltaT', 'PLANT', s.t),
+      title: `Low chilled-water ΔT: ${deltaT.toFixed(1)} °C (target 5 °C)`,
+      evidence: [
+        { name: 'CHWS_T', value: s.chws_t, unit: '°C' },
+        { name: 'CHWR_T', value: s.chwr_t, unit: '°C' },
+      ],
+      wasteKwh,
+      wasteInr: calculateCost(wasteKwh),
+      per: 'month' as const,
+      fix: 'Look for AHU control valves stuck open, open bypass valves or 3-way valves on coils. Fixing ΔT lets you run fewer pumps and chillers for the same load.',
+    },
+  ];
+}
 
-  // Find AHU running above minimal speed during unoccupied hours
-  const ahu = state.ahus.find((a) => a.fanSpeed > 30);
-  if (!ahu) return null;
+/** Rule 4: a chiller starts more than 4 times in one hour. */
+function checkShortCycle(s: PlantState): Alert[] {
+  return s.chillers.flatMap((c) => {
+    const startsLastHour = (s.starts[c.id] ?? []).filter((t) => t > s.t - 3600).length;
+    if (startsLastHour <= 4) return [];
+    const wasteKw = Math.max(c.kW, 50) * 0.15;
+    const wasteKwh = wastePerMonth(wasteKw, 8);
+    return [
+      {
+        ...base('shortCycle', c.id, s.t),
+        title: `${c.id} started ${startsLastHour} times in the last hour`,
+        evidence: [
+          { name: `${c.id}_STAT`, value: c.running ? 1 : 0, unit: null },
+          { name: `${c.id}_KW`, value: c.kW, unit: 'kW' },
+        ],
+        wasteKwh,
+        wasteInr: calculateCost(wasteKwh),
+        per: 'month' as const,
+        fix: `Set a minimum run time (15 min) and minimum off time on ${c.id}, and widen the staging band so it doesn't stage on and off around one load point.`,
+      },
+    ];
+  });
+}
 
-  // Calculate waste: AHU fan + cooling/heating
-  const fanKw = (ahu.fanSpeed / 100) * 5.5;
-  const coolingKw = (ahu.coolingValve / 100) * 20; // Thermal, but drives chiller
-  const heatingKw = (ahu.heatingValve / 100) * 15;
-  
-  const wasteKw = fanKw + coolingKw * 0.65 + heatingKw * 0.9; // Convert thermal to electrical
-  const wasteKwh = wastePerNight(wasteKw);
-  const wasteInr = calculateCost(wasteKwh);
+/** Rule 5: CHWS_T below 6 °C (overcooling; ~2.5% chiller energy per °C below 7 °C). */
+function checkSetpointDrift(s: PlantState): Alert[] {
+  if (!s.chillers.some((c) => c.running) || s.chws_t >= 6) return [];
+  const chillerKw = s.chillers.reduce((sum, c) => sum + c.kW, 0);
+  const wasteKw = chillerKw * (7 - s.chws_t) * 0.025;
+  const wasteKwh = wastePerMonth(wasteKw, DAY_HOURS);
+  return [
+    {
+      ...base('setpointDrift', 'PLANT', s.t),
+      title: `Chilled water at ${s.chws_t.toFixed(1)} °C, setpoint is 7 °C`,
+      evidence: [
+        { name: 'CHWS_T', value: s.chws_t, unit: '°C' },
+        { name: 'CH1_KW', value: s.chillers[0]?.kW ?? 0, unit: 'kW' },
+      ],
+      wasteKwh,
+      wasteInr: calculateCost(wasteKwh),
+      per: 'month' as const,
+      fix: 'Reset the chilled-water supply setpoint to 7 °C and remove any manual override. Each 1 °C colder costs about 2–3% more chiller energy.',
+    },
+  ];
+}
 
-  return {
-    id: `afterHoursAhu-${ahu.id}-${state.t}`,
-    rule: 'afterHoursAhu',
-    title: 'AHU running after hours',
-    equipmentId: ahu.id,
-    evidence: [
-      {
-        name: `${ahu.id}_FAN_SPD`,
-        value: ahu.fanSpeed,
-        unit: '%',
-      },
-      {
-        name: `${ahu.id}_CLG_VLV`,
-        value: ahu.coolingValve,
-        unit: '%',
-      },
-      {
-        name: 'OAT',
-        value: state.oat,
-        unit: '°C',
-      },
-    ],
-    wasteKwh,
-    wasteInr,
-    per: 'night',
-    fix: 'Review occupancy schedule. Set AHU to unoccupied mode from 7 PM to 7 AM on weekdays and all day weekends.',
-    since: state.t,
-  };
+/** Rule 6: AHU fan > 40% during unoccupied hours. */
+function checkAfterHoursAhu(s: PlantState): Alert[] {
+  if (isOccupiedHour(s.t)) return [];
+  return s.ahus
+    .filter((a) => a.fanSpeed > 40)
+    .map((a) => {
+      const wasteKw = (a.fanSpeed / 100) * AHU_FAN_KW + (a.coolingValve / 100) * AHU_COIL_KW_THERMAL * 0.65;
+      const wasteKwh = wastePerNight(wasteKw);
+      return {
+        ...base('afterHoursAhu', a.id, s.t),
+        title: `${a.id} running after hours`,
+        evidence: [
+          { name: `${a.id}_FAN_SPD`, value: a.fanSpeed, unit: '%' },
+          { name: `${a.id}_CLG_VLV`, value: a.coolingValve, unit: '%' },
+        ],
+        wasteKwh,
+        wasteInr: calculateCost(wasteKwh),
+        per: 'night' as const,
+        fix: `Put ${a.id} back on the occupancy schedule (08:00–20:00, Mon–Sat). Look for a timed override that was never cleared.`,
+      };
+    });
 }

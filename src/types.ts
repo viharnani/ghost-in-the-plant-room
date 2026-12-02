@@ -60,6 +60,7 @@ export type PlantState = {
   chws_t: number; // chilled water supply temperature
   chwr_t: number; // chilled water return temperature
   starts: Record<string, number[]>; // start timestamps for short-cycle rule
+  loadPct?: number; // plant cooling load % (0-100), set by the simulator
 };
 
 // Fault types
@@ -95,4 +96,12 @@ export type Answer = {
   text: string;
   cites: string[]; // point names cited
   source: 'rules' | 'ai' | 'none';
+};
+
+// Everything the Ghost needs to answer a question about "now"
+export type Snapshot = {
+  state: PlantState;
+  points: RawPoint[];
+  decoded: Decoded[];
+  alerts: Alert[];
 };

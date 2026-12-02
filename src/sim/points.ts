@@ -81,3 +81,17 @@ export function toRawPoints(state: PlantState): RawPoint[] {
 
   return points;
 }
+
+/**
+ * Extra registers a real 1998 panel exposes that no dictionary covers.
+ * Shown in the Rosetta table to demonstrate medium/low confidence decoding (Req 2.2).
+ * Kept separate from toRawPoints so the core plant points always decode with high confidence.
+ */
+export function legacyExtras(state: PlantState): RawPoint[] {
+  return [
+    { name: 'CH1_RLA_PCT', value: state.chillers[0]?.running ? state.loadPct ?? 0 : 0 },
+    { name: 'AHU2_DMPR_POS', value: state.ahus[1]?.fanSpeed ? 35 : 0 },
+    { name: 'PNL_BATT_V', value: 12.4 },
+    { name: 'X7_CNT', value: 40213 },
+  ];
+}

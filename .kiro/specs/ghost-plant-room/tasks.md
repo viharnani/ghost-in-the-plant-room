@@ -24,29 +24,29 @@
   - [x] 4.4 Property tests 1 and 2
   - _Requirements: 2.1, 2.2, 2.4_
 
-- [ ] 5. Waste rules
-  - [ ] 5.1 `src/rules/cost.ts` + property test 4
-  - [ ] 5.2 `src/rules/rules.ts` with the 6 rules, evidence, fix text and INR estimate
-  - [ ] 5.3 Property tests 5 and 6
+- [x] 5. Waste rules
+  - [x] 5.1 `src/rules/cost.ts` + property test 4
+  - [x] 5.2 `src/rules/rules.ts` with the 6 rules, evidence, fix text and INR estimate
+  - [x] 5.3 Property tests 5 and 6
   - _Requirements: 4.1, 4.2, 4.3_
 
-- [ ] 6. Ask the Ghost engine
-  - [ ] 6.1 `src/ghost/intents.ts` + `src/ghost/answer.ts` covering the 6 intents in Req 5.1 with citations
-  - [ ] 6.2 `src/ghost/gemini.ts` optional call (key from localStorage), never required
-  - [ ] 6.3 Unit tests for each intent
+- [x] 6. Ask the Ghost engine
+  - [x] 6.1 `src/ghost/intents.ts` + `src/ghost/answer.ts` covering the 6 intents in Req 5.1 with citations
+  - [x] 6.2 `src/ghost/gemini.ts` optional call (key from localStorage), never required
+  - [x] 6.3 Unit tests for each intent
   - _Requirements: 5.1–5.5_
 
-- [ ] 7. UI
-  - [ ] 7.1 `styles.css` séance theme from tech.md
-  - [ ] 7.2 SummonScreen with scan animation
-  - [ ] 7.3 Dashboard: totals bar, EquipmentCard + Sparkline, TimeControls (1×/60×/600×, jump to 02:00 / 14:00)
-  - [ ] 7.4 AlertList (active + resolved), HauntPanel (fault toggles)
-  - [ ] 7.5 GhostChat with suggested-question chips and Settings for optional Gemini key
-  - [ ] 7.6 Rosetta table (raw → decoded, filter by equipment)
-  - [ ] 7.7 Responsive check at 1280×720 and 390 px
+- [x] 7. UI
+  - [x] 7.1 `styles.css` séance theme from tech.md
+  - [x] 7.2 SummonScreen with scan animation
+  - [x] 7.3 Dashboard: totals bar, EquipmentCard + Sparkline, TimeControls (1×/60×/600×, jump to 02:00 / 14:00)
+  - [x] 7.4 AlertList (active + resolved), HauntPanel (fault toggles)
+  - [x] 7.5 GhostChat with suggested-question chips and Settings for optional Gemini key
+  - [x] 7.6 Rosetta table (raw → decoded, filter by equipment)
+  - [x] 7.7 Responsive check at 1280×720 and 390 px
   - _Requirements: 1.1, 1.4, 2.3, 3.1–3.4, 4.4, 5.5_
 
-- [ ] 8. Delivery
-  - [ ] 8.1 `.github/workflows/deploy.yml` building and publishing to GitHub Pages
-  - [ ] 8.2 README: Resurrection story, screenshots placeholders, run instructions, "How we used Kiro" section (specs, steering, hooks, property-based tests)
+- [x] 8. Delivery
+  - [x] 8.1 `.github/workflows/deploy.yml` building and publishing to GitHub Pages
+  - [x] 8.2 README: Resurrection story, screenshots placeholders, run instructions, "How we used Kiro" section (specs, steering, hooks, property-based tests)
   - _Requirements: 6.1, 6.2, 6.4_

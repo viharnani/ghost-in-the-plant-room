@@ -1,8 +1,8 @@
 // Plant simulator - deterministic chiller plant simulation
 
-import { PlantState, Chiller, Tower, Pump, Ahu, Meter, FaultId } from '../types';
-import { CHILLER_TR } from '../config';
-import { mulberry32, randomRange, randomGaussian } from './rng';
+import { PlantState, Chiller, Tower, Ahu, Meter, FaultId } from '../types';
+import { CHILLER_TR, isOccupiedHour, towerFanKw } from '../config';
+import { randomGaussian } from './rng';
 
 // Simulation constants
 // Tuesday, Jan 9, 2024 10:00:00 UTC
@@ -35,10 +35,8 @@ function calculateLoad(hour: number, oat: number): number {
   
   // Combined load (0-100%)
   // During peak hours with normal OAT (28-34°C), should reach 70-80%
-  const baseLoad = timeMultiplier * 60; // Up to 60% base from time
-  const oatLoad = oatFactor * 30; // Up to 30% from OAT
-  
-  return Math.max(0, Math.min(100, baseLoad + oatLoad));
+  // OAT scales with occupancy too, so the deep night stays below chiller staging (15%).
+  return Math.max(0, Math.min(100, timeMultiplier * (60 + oatFactor * 30)));
 }
 
 /**
@@ -78,7 +76,7 @@ export function createPlant(seed: number): PlantState {
     pumps: [
       { id: 'CHWP1', running: false, speed: 0 },
       { id: 'CHWP2', running: false, speed: 0 },
-      { id: 'CWP1', running: false, speed: 0 }, // Condenser water pump
+      { id: 'CDWP1', running: false, speed: 0 }, // Condenser water pump
     ],
     ahus: [
       { id: 'AHU1', fanSpeed: 0, heatingValve: 0, coolingValve: 0 },
@@ -107,8 +105,8 @@ export function step(
 ): PlantState {
   const newT = state.t + dtSeconds;
   const date = new Date(newT * 1000);
-  const hour = date.getUTCHours(); // Use UTC to match SIM_START_EPOCH
-  const isNight = hour < 7 || hour >= 19;
+ const hour = date.getUTCHours(); // Use UTC to match SIM_START_EPOCH
+  const isNight = !isOccupiedHour(newT);
   
   // Calculate OAT
   let rngState = state.rngState;
@@ -125,8 +123,8 @@ export function step(
   // Handle short-cycle fault
   let ch2Running = ch2ShouldRun;
   if (faults.includes('shortCycle')) {
-    // Toggle CH2 every 10 minutes (600 seconds)
-    const cyclePhase = Math.floor((newT % 1200) / 600);
+    // Toggle CH2 every 5 minutes: ~6 starts per hour (rule threshold is > 4)
+    const cyclePhase = Math.floor((newT % 600) / 300);
     ch2Running = cyclePhase === 0 && ch2ShouldRun;
   }
   
@@ -152,9 +150,9 @@ export function step(
   // Calculate chiller power: kW = load% × 350 × 0.65 / 100
   const baseKwPerChiller = (plantLoadPercent * CHILLER_TR * 0.65) / 100;
   
-  let [rngState2, ch1Noise] = randomGaussian(rngState, 2);
+  const [rngState2, ch1Noise] = randomGaussian(rngState, 2);
   rngState = rngState2;
-  let [rngState3, ch2Noise] = randomGaussian(rngState, 2);
+  const [rngState3, ch2Noise] = randomGaussian(rngState, 2);
   rngState = rngState3;
   
   const ch1kW = ch1Running ? Math.max(0, baseKwPerChiller + ch1Noise) : 0;
@@ -162,7 +160,7 @@ export function step(
   
   // Tower staging: follow chillers
   const ct1Speed = ch1Running ? 60 + plantLoadPercent * 0.4 : 0;
-  let ct2Speed = ch2Running ? 60 + plantLoadPercent * 0.4 : 0;
+  const ct2Speed = ch2Running ? 60 + plantLoadPercent * 0.4 : 0;
   
   // Night tower fan fault
   if (faults.includes('nightTowerFan') && isNight) {
@@ -230,9 +228,7 @@ function finishStep(
   starts: Record<string, number[]>,
   faults: FaultId[]
 ): PlantState {
-  const date = new Date(newT * 1000);
-  const hour = date.getUTCHours(); // Use UTC
-  const isNight = hour < 7 || hour >= 19;
+  const isNight = !isOccupiedHour(newT);
   
   // Pumps: run when any chiller runs
   const anyChillerRunning = chillers.some((ch) => ch.running);
@@ -287,7 +283,7 @@ function finishStep(
     (sum, p) => sum + (p.running ? (p.speed / 100) * 15 : 0),
     0
   );
-  const towerKw = towers.reduce((sum, t) => sum + (t.fanSpeed / 100) * 7.5, 0);
+  const towerKw = towers.reduce((sum, t) => sum + towerFanKw(t.fanSpeed), 0);
   const ahuKw = ahus.reduce((sum, a) => sum + (a.fanSpeed / 100) * 5.5, 0);
   
   const plantTotalKw = totalKw + pumpKw + towerKw + ahuKw;
@@ -324,5 +320,6 @@ function finishStep(
     chws_t,
     chwr_t,
     starts,
+    loadPct: plantLoadPercent,
   };
 }

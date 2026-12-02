@@ -6,6 +6,6 @@ export default defineConfig({
   base: '/ghost-in-the-plant-room/',
   test: {
     globals: true,
-    environment: 'jsdom',
+    environment: 'node',
   }
 })

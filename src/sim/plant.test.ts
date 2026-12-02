@@ -288,7 +288,7 @@ describe('step with faults', () => {
     }
   });
   
-  it('should toggle CH2 every 10 minutes with shortCycle fault', () => {
+  it('should toggle CH2 every 5 minutes with shortCycle fault', () => {
     const plant = createPlant(1400);
     
     // Step to peak hours when CH2 would normally run (load > 55%)
@@ -301,18 +301,18 @@ describe('step with faults', () => {
     const normalState = step(current, 60, []);
     expect(normalState.chillers[1].running).toBe(true);
     
-    // With shortCycle fault, CH2 should toggle every 10 minutes (600 seconds)
-    // The cycle phase is: floor((t % 1200) / 600), which gives 0 or 1
+    // With shortCycle fault, CH2 toggles every 5 minutes (300 seconds)
+    // The cycle phase is: floor((t % 600) / 300), which gives 0 or 1
     // Phase 0: CH2 runs, Phase 1: CH2 off
     
     // Start of cycle (phase 0) - CH2 should run
     const phase0State = step(current, 60, ['shortCycle']);
     
-    // Step forward 10 minutes (phase 1) - CH2 should be off
-    const phase1State = step(phase0State, 600, ['shortCycle']);
+    // Step forward 5 minutes (phase 1) - CH2 should be off
+    const phase1State = step(phase0State, 300, ['shortCycle']);
     
-    // Step forward another 10 minutes (phase 0 again) - CH2 should run
-    const phase0AgainState = step(phase1State, 600, ['shortCycle']);
+    // Step forward another 5 minutes (phase 0 again) - CH2 should run
+    const phase0AgainState = step(phase1State, 300, ['shortCycle']);
     
     // Verify toggling behavior
     expect(phase0State.chillers[1].running).toBe(true);
